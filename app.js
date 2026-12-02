@@ -286,6 +286,19 @@
     });
   }
 
+  // Load MoveNet from the model files shipped in /models (works offline and does not depend
+  // on tfhub.dev or Kaggle). If those files are missing, fall back to the online model.
+  async function createDetector() {
+    const base = { modelType: poseDetection.movenet.modelType.SINGLEPOSE_LIGHTNING };
+    const localUrl = new URL("models/movenet-lightning/model.json", window.location.href).href;
+    try {
+      return await poseDetection.createDetector(poseDetection.SupportedModels.MoveNet, { ...base, modelUrl: localUrl });
+    } catch (err) {
+      console.warn("Local model failed, trying the online model:", err);
+      return await poseDetection.createDetector(poseDetection.SupportedModels.MoveNet, base);
+    }
+  }
+
   async function startPractice() {
     if (!(await ensureConsent())) return;
     $("startBtn").disabled = true;
@@ -301,9 +314,7 @@
           await tf.setBackend("cpu");
         }
         await tf.ready();
-        practice.detector = await poseDetection.createDetector(poseDetection.SupportedModels.MoveNet, {
-          modelType: poseDetection.movenet.modelType.SINGLEPOSE_LIGHTNING,
-        });
+        practice.detector = await createDetector();
       }
 
       practice.stream = await navigator.mediaDevices.getUserMedia({
@@ -334,6 +345,8 @@
       const denied = err && (err.name === "NotAllowedError" || err.name === "PermissionDeniedError");
       $("stageNotice").textContent = denied
         ? "Camera access was blocked. Allow the camera in your browser's address bar, then try again."
+        : /fetch/i.test((err && err.message) || "")
+        ? "Could not load the pose model. Make sure the models folder is uploaded with the site, then reload the page (Ctrl+F5)."
         : "Could not start: " + (err && err.message ? err.message : "unknown error") + ". Check your camera and internet connection.";
       stopCamera(true);
     }
