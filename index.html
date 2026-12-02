@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ReHabCam: guided home rehabilitation exercises</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700&family=Figtree:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">ReHabCam</div>
+    <nav id="nav" aria-label="Main" hidden>
+      <button data-view="learn" class="active">Learn</button>
+      <button data-view="progress">My progress</button>
+    </nav>
+    <div id="userbox" class="userbox" hidden>
+      <span id="userName"></span>
+      <button id="logoutBtn" class="btn small"></button>
+    </div>
+  </header>
+
+  <p id="modeBanner" class="banner" hidden></p>
+
+  <main>
+    <noscript>ReHabCam needs JavaScript to run.</noscript>
+
+    <!-- Sign in -->
+    <section id="view-auth" class="view narrow" hidden>
+      <h1>Exercise at home, with feedback</h1>
+      <p class="lead">Your camera checks your movement while you do rehabilitation exercises, counts your repetitions and tells you how to improve.</p>
+      <form id="authForm" class="form" novalidate>
+        <div id="signupFields" hidden>
+          <label for="authName">Name</label>
+          <input id="authName" autocomplete="name">
+          <label for="authAge">Age group</label>
+          <select id="authAge">
+            <option>Under 25</option>
+            <option selected>25-40</option>
+            <option>41-60</option>
+            <option>Over 60</option>
+          </select>
+        </div>
+        <label for="authEmail">Email</label>
+        <input id="authEmail" type="email" autocomplete="email" required>
+        <label for="authPassword">Password (at least 6 characters)</label>
+        <input id="authPassword" type="password" autocomplete="current-password" minlength="6" required>
+        <p id="authMsg" class="msg" role="alert"></p>
+        <button id="authSubmit" class="btn primary" type="submit">Log in</button>
+      </form>
+      <p class="switch">
+        <button id="authToggle" class="link" type="button">Create an account</button>
+        <button id="guestBtn" class="link" type="button">Try as a guest</button>
+      </p>
+    </section>
+
+    <!-- Module list -->
+    <section id="view-learn" class="view" hidden>
+      <h1>Exercise modules</h1>
+      <p id="moduleSummary" class="lead"></p>
+      <ol id="moduleList" class="modules"></ol>
+    </section>
+
+    <!-- Lesson -->
+    <section id="view-lesson" class="view" hidden>
+      <button class="link back" data-action="back-modules">Back to modules</button>
+      <div id="lessonBody"></div>
+    </section>
+
+    <!-- Practice -->
+    <section id="view-practice" class="view" hidden>
+      <button class="link back" data-action="back-lesson">Back to lesson</button>
+      <h1 id="practiceTitle"></h1>
+      <p id="practiceSetup" class="lead"></p>
+
+      <div class="stage">
+        <div class="video-wrap">
+          <video id="video" playsinline muted></video>
+          <canvas id="overlay"></canvas>
+          <div id="stageNotice" class="stage-notice">Camera is off</div>
+        </div>
+
+        <aside class="hud" aria-label="Live feedback">
+          <div class="reps">
+            <span id="repCount" class="reps-num">0</span>
+            <span class="reps-of">of <b id="repTarget">10</b> repetitions</span>
+          </div>
+
+          <div class="range">
+            <div class="range-head">Joint angle <b id="angleText">-</b></div>
+            <div class="range-track" aria-hidden="true">
+              <div id="zoneStart" class="zone zone-start">Start</div>
+              <div id="zoneTarget" class="zone zone-target">Target</div>
+              <div id="needle" class="needle"></div>
+            </div>
+          </div>
+
+          <p id="feedback" class="feedback" aria-live="polite">Press Start camera when you are ready.</p>
+
+          <dl class="mini">
+            <dt>Incomplete attempts</dt><dd id="partialCount">0</dd>
+            <dt>Accuracy</dt><dd id="accuracy">-</dd>
+          </dl>
+
+          <div class="options">
+            <label for="sideSelect">Side to track</label>
+            <select id="sideSelect">
+              <option value="auto">Automatic</option>
+              <option value="left">Left</option>
+              <option value="right">Right</option>
+            </select>
+            <label class="check"><input type="checkbox" id="voiceToggle" checked> Voice feedback</label>
+          </div>
+
+          <div class="controls">
+            <button id="startBtn" class="btn primary">Start camera</button>
+            <button id="stopBtn" class="btn" disabled>Stop and save</button>
+            <button id="painBtn" class="btn danger" disabled>I feel pain, stop</button>
+          </div>
+        </aside>
+      </div>
+
+      <div id="practiceSummary" class="summary" hidden></div>
+    </section>
+
+    <!-- Quiz -->
+    <section id="view-quiz" class="view narrow" hidden>
+      <button class="link back" data-action="back-lesson">Back to lesson</button>
+      <h1 id="quizTitle"></h1>
+      <form id="quizForm" class="quiz" novalidate></form>
+      <div id="quizResult" hidden></div>
+    </section>
+
+    <!-- Progress -->
+    <section id="view-progress" class="view" hidden>
+      <h1>My progress</h1>
+      <div id="progressBody"></div>
+    </section>
+  </main>
+
+  <!-- Safety check shown before the camera starts -->
+  <dialog id="safetyDialog">
+    <form method="dialog">
+      <h2>Before you start</h2>
+      <ul>
+        <li>ReHabCam supports home exercise. It does not diagnose injuries or replace a doctor or physiotherapist.</li>
+        <li>If you have a serious injury, a recent surgery or ongoing pain, check with a health professional first.</li>
+        <li>Warm up for a few minutes with gentle movement.</li>
+        <li>Stop straight away if you feel sharp pain, dizziness or numbness.</li>
+        <li>Your camera video stays in your browser. It is never uploaded or saved.</li>
+      </ul>
+      <div class="dialog-actions">
+        <button value="cancel" class="btn">Not now</button>
+        <button value="agree" class="btn primary">I understand, continue</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Libraries (loaded from CDN) -->
+  <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/pose-detection@2.1.3/dist/pose-detection.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+
+  <!-- ReHabCam code -->
+  <script src="config.js"></script>
+  <script src="exercises.js"></script>
+  <script src="engine.js"></script>
+  <script src="db.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
